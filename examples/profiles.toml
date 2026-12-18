@@ -1,0 +1,21 @@
+# python3 tools/run.py --config examples/profiles.toml
+# Q4_CONFIG also selects the file. Command line options take precedence
+# over environment variables, then this file, then built-in defaults.
+[memory]
+# Q4_MEMORY_PROFILE accepts the same five names.
+# low            7629 MiB within 8 decimal GB, 4096 MiB native expert cache
+# balanced       9536 MiB within 10 decimal GB (default)
+# performance   11444 MiB within 12 decimal GB
+# maximum       12397 MiB within 13 decimal GB
+# automatic     picks the largest fitting profile, keeping 1 GiB for macOS
+#               when possible. Falls back to low for limited or unknown space.
+profile = "balanced"
+
+# The process budget includes the cache. The native planner may shrink
+# the cache further under pressure or when using a longer context.
+# A process cap specified alongside a profile can only lower its budget.
+# memory_mib = 9000   # Q4_MEMORY_MIB
+# cache_mib = 6000    # Q4_CACHE_MIB
+# Only tools/run_peer.py uses a separate Metal ceiling. The peer manages
+# its own expert cache inside this allocation and ignores cache_mib.
+# metal_mib = 6144    # Q4_METAL_MIB

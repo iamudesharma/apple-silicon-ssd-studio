@@ -1,0 +1,17 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <g id="background">
+    <path fill="#fff" d="M0 256H1024V768H0Z" />
+  </g>
+  <g id="in-lettering" fill="#0d3749" aria-label="IN">
+    <path d="M79 461H100V562H79Z" />
+    <path d="M119 461H141L182 531V461H201V562H180L139 492V562H119Z" />
+  </g>
+  <g id="direction-arrow">
+    <path fill="#ed501c" d="M266 466H496V380L638 512 496 644V558H266Z" />
+  </g>
+  <g id="out-lettering" fill="#0d3749" aria-label="OUT">
+    <path fill-rule="evenodd" d="M728 458C758 458 776 478 776 510 776 544 758 564 728 564 698 564 679 544 679 510 679 478 698 458 728 458ZM728 476C710 476 700 488 700 510 700 534 710 546 728 546 746 546 756 534 756 510 756 488 746 476 728 476Z" />
+    <path d="M792 461H813V524C813 540 819 546 833 546 847 546 852 540 852 524V461H873V526C873 552 860 564 833 564 806 564 792 552 792 526Z" />
+    <path d="M885 461H966V480H936V562H915V480H885Z" />
+  </g>
+</svg>

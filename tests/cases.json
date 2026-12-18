@@ -1,0 +1,8 @@
+[
+  ["Return only the decimal number. What is 27 + 15?", "42"],
+  ["Reply with only the capital city of Japan.", "Tokyo"],
+  ["Return only the printed integer. Python code: print(sum(range(5)))", "10"],
+  ["Return only the output of this Python expression: 'stream'[::-1]", "maerts"],
+  ["Answer only with the time complexity in big-O notation. Binary search on a sorted array, worst case.", "O(log n)"],
+  ["Return only the integer printed by this JavaScript code: console.log([1,2,3,4].filter(x=>x%2===0).length)", "2"]
+]

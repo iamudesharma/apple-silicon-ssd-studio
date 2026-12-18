@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "qwen4mac": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen4 on M1 Pro",
+      "options": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "local",
+        "timeout": 3600000
+      },
+      "models": {
+        "qwen4-35b-a3b": {
+          "name": "Qwen4 35B A3B (200K)",
+          "tool_call": true,
+          "limit": { "context": 204800, "output": 4096 }
+        }
+      }
+    }
+  },
+  "enabled_providers": ["qwen4mac"],
+  "model": "qwen4mac/qwen4-35b-a3b",
+  "small_model": "qwen4mac/qwen4-35b-a3b",
+  "compaction": { "auto": false, "prune": false }
+}

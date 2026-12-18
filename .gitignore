@@ -1,0 +1,33 @@
+.deps/
+build*/
+models/
+*.gguf*
+__pycache__/
+*.partial
+*.log
+.DS_Store
+
+# Local secrets and workspace state
+.env
+.env.*
+*.key
+*.pem
+*.p12
+.vscode/
+.idea/
+.codex/
+.venv/
+.pytest_cache/
+*.pyc
+
+# Large generated files, caches, downloaded checkpoints and private captures
+*.safetensors
+*.ckpt
+*.bin
+*.mlmodelc/
+*.mlpackage/
+*.metallib
+*.zip
+*.tar.gz
+/output/
+/results/

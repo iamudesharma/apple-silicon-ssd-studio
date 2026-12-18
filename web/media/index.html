@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Local Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>
+      <svg class="logo" width="33" height="33" viewBox="0 0 34 34" fill="currentColor" aria-hidden="true">
+        <path d="M14 1h6l-1 11 7-9 5 5-9 7 11-1v6l-11-1 9 7-5 5-7-9 1 11h-6l1-11-7 9-5-5 9-7-11 1v-6l11 1-9-7 5-5 7 9z"/>
+      </svg>
+      Local Studio
+    </h1>
+    <nav aria-label="Workspace">
+      <button data-tab="svg" aria-pressed="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4l5 15 10 2 3-3-2-10L3 4Zm0 0 8 8m2 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm1 10 8-8"/></svg>Text to SVG</button>
+      <button data-tab="trace" aria-pressed="false"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3m3-1 3-3 2 2 4-5 3 4M9 8a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0"/></svg>Image to SVG</button>
+      <button data-tab="video" aria-pressed="false"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm12 5 6-4v12l-6-4"/></svg>Text to video</button>
+    </nav>
+    <div class="utilities">
+      <span id="serverState">Connecting</span>
+      <button id="historyBtn" class="bare" aria-haspopup="dialog"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 9M12 7v5l3 2"/></svg> Jobs</button>
+    </div>
+  </header>
+  <main id="studio" data-mode="svg">
+    <form id="request">
+      <fieldset id="inputs">
+        <div class="row heading">
+          <h2 id="title">Create a vector</h2>
+          <button id="reset" type="button" class="icon" title="Reset these settings" aria-label="Reset these settings"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 9"/></svg></button>
+        </div>
+        <section id="upload" hidden>
+          <label class="dropzone" id="dropzone">
+            <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,.bmp">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            <span id="filename">Drop an image or <u>browse</u></span>
+            <small>PNG, JPEG, WebP or BMP</small>
+          </label>
+        </section>
+        <section id="promptField">
+          <div class="row field">
+            <label for="prompt" id="promptLabel">Prompt</label>
+            <button type="button" id="example" class="link">Use example</button>
+          </div>
+          <textarea id="prompt" rows="5" required placeholder="Describe the subject, colors and composition…"></textarea>
+        </section>
+        <div id="editing" class="strip" hidden>
+          <span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1Zm12-16 4 4"/></svg> Editing current SVG</span>
+          <button type="button" class="link" id="endEdit">Exit edit</button>
+        </div>
+        <section id="dimensions">
+          <div class="row field">
+            <span>Dimensions</span>
+            <label class="select small-select">
+              <select id="aspect" aria-label="Aspect ratio"></select><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </label>
+          </div>
+          <div class="size">
+            <label><span>W</span><input type="number" min="1" required id="width" value="1024" aria-label="Width in pixels"><small>px</small></label>
+            <button type="button" id="swap" class="icon" aria-label="Swap dimensions" title="Swap dimensions"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg></button>
+            <label><span>H</span><input type="number" min="1" required id="height" value="768" aria-label="Height in pixels"><small>px</small></label>
+          </div>
+        </section>
+        <section id="styleField">
+          <label for="style" class="field">Style</label>
+          <div class="select"><select id="style">
+            <option value="">Follow prompt</option><option>Flat illustration</option>
+            <option>Minimal icon</option><option>Logo</option><option>Geometric</option>
+            <option>Line art</option><option>Technical diagram</option><option>Flowchart</option>
+            <option>UI graphic</option>
+          </select><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+        </section>
+        <section id="paletteField">
+          <div class="row field">
+            <label for="palette">Color palette</label>
+            <div class="select small-select"><select id="palette">
+              <option value="auto">Automatic</option>
+              <option value="coast" selected>Coast</option>
+              <option value="citrus">Citrus</option><option value="bloom">Bloom</option>
+              <option value="ink">Graphite</option><option value="custom">Custom</option>
+            </select><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+          </div>
+          <div id="swatches"></div>
+          <input type="text" id="colors" placeholder="#103F4A, #FA6D34, #FFF2CB" aria-label="Comma-separated hex colors" spellcheck="false" hidden>
+        </section>
+        <label id="clearField" class="toggle"><input type="checkbox" id="transparent"><span></span>Transparent background</label>
+        <section class="checks" id="traceOptions" hidden>
+          <label class="toggle"><input type="checkbox" id="removeBg"><span></span>Remove background</label>
+          <label class="toggle"><input type="checkbox" id="simplify"><span></span>Simplify paths</label>
+          <label class="toggle"><input type="checkbox" id="mono"><span></span>Monochrome</label>
+        </section>
+        <section id="motion" hidden>
+          <div class="thirds">
+            <label>Frames<input id="frames" type="number" min="1" step="4" required value="9"></label>
+            <label>Steps<input id="steps" type="number" min="1" required value="12"></label>
+            <label>FPS<input id="fps" type="number" step="any" required value="8"></label>
+          </div>
+          <small id="duration"></small>
+          <details id="advanced">
+            <summary>Advanced settings <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <label>Negative prompt<textarea id="negative" rows="2" placeholder="Optional elements to avoid…"></textarea></label>
+            <div class="thirds">
+              <label>Seed<input type="number" id="seed" value="42" min="0" required></label>
+              <label>Guidance<input type="number" id="guidance" value="5" min="1" step="any" required></label>
+              <label>Shift<input type="number" id="sampleShift" value="5" min="0" step="any" required></label>
+            </div>
+            <small>Shift changes the denoising schedule. Start at 5. For visible travel, describe the subject’s path and what stays still.</small>
+            <label class="toggle"><input id="exportFrames" type="checkbox"><span></span>Save individual frames</label>
+            <label class="toggle"><input id="projections" type="checkbox" checked><span></span>Stream text projections</label>
+            <small>Uses less encoder memory with extra SSD reads.</small>
+            <label class="toggle"><input id="tile" type="checkbox"><span></span>Tile VAE decoding</label>
+            <small>256 px tiles reduce decode memory and may leave seams.</small>
+          </details>
+        </section>
+        <small id="anionexInfo" hidden>Experimental SSD model for grouped shapes. Slower than tracing. Text can become paths and backgrounds may turn white. Edit the SVG after conversion.</small>
+        <section class="pair models">
+          <label>Model<span class="select"><select id="model"></select><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
+          <label>Memory<span class="select"><select id="profile">
+            <option value="automatic">Auto · 5–8 GB</option>
+            <option value="low">Low · 5 GB</option>
+            <option value="balanced">Balanced · 6 GB</option>
+            <option value="performance">Performance · 8 GB</option>
+          </select><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
+        </section>
+      </fieldset>
+      <div class="action">
+        <p id="error" role="alert" hidden></p>
+        <div id="progressArea" hidden>
+          <div class="row"><span id="stage" role="status"></span><span id="percent"></span></div>
+          <progress id="progress" max="1" aria-label="Job progress"></progress>
+          <small id="timing"></small>
+        </div>
+        <button class="primary" type="submit" id="generate"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.5 7 2 8.5 9 9-7 .5-8.5 2-9 9-.5-7-2-8.5-9-9 7-.5 8.5-2 9-9Zm9-2v6m-3-3h6"/></svg><span id="actionLabel">Generate SVG</span></button>
+        <button class="cancel" type="button" id="cancel" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><span id="cancelLabel">Cancel job</span></button>
+      </div>
+    </form>
+
+    <section id="workspace" aria-label="Workspace preview">
+      <div class="bar row">
+        <div id="views" class="views">
+          <button id="viewArt" aria-pressed="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Preview</button>
+          <button id="viewCode" aria-pressed="false"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</button>
+        </div>
+        <span id="viewVideo" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm12 5 6-4v12l-6-4"/></svg>Playback</span>
+        <div id="exports">
+          <button id="edit" class="secondary"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1Zm12-16 4 4"/></svg> Edit</button>
+          <button id="validate" class="dark" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>Apply changes</button>
+          <a id="downloadSvg" download="studio.svg" class="dark" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>SVG</a>
+          <a id="downloadPng" download="studio.png" class="secondary" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>PNG</a>
+          <a id="downloadVideo" download="studio.mp4" class="dark" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>MP4</a>
+          <a id="downloadFrames" download class="secondary" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Frames</a>
+        </div>
+      </div>
+
+      <div id="scene">
+        <div id="panes">
+          <figure id="reference" hidden>
+            <figcaption id="refName">Reference</figcaption>
+            <div class="viewport"><img alt="Uploaded reference" id="original"></div>
+          </figure>
+          <figure id="artboard" hidden>
+            <figcaption id="artName"></figcaption>
+            <div class="viewport"><img id="art" alt="SVG preview"></div>
+          </figure>
+          <figure id="player" hidden>
+            <figcaption id="movieName"></figcaption>
+            <div class="viewport"><video id="movie" controls playsinline loop preload="metadata"></video></div>
+          </figure>
+          <div id="empty" hidden>
+            <div id="emptyIcon"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm12 5 6-4v12l-6-4"/></svg><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3m3-1 3-3 2 2 4-5 3 4M9 8a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0"/></svg></div>
+            <h3 id="emptyTitle"></h3>
+            <p id="emptyMessage"></p>
+          </div>
+        </div>
+        <label id="codeBox" hidden>
+          <span id="sourceLabel">SVG source</span>
+          <textarea id="source" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off"></textarea>
+        </label>
+        <div id="controls">
+          <button id="compare" class="secondary" hidden aria-pressed="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 5H4v14h4m8-14h4v14h-4"/></svg>Compare</button>
+          <div id="scale" class="pill">
+            <button class="icon" id="minus" title="Zoom out" aria-label="Zoom out"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button id="zoom" title="Reset to fit" aria-label="Reset to fit">Fit</button>
+            <button class="icon" id="plus" title="Zoom in" aria-label="Zoom in"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+          </div>
+          <div class="pill" id="backdrops" role="group" aria-label="Preview background">
+            <button id="grid" class="bg" title="Show transparency" aria-label="Show transparency" aria-pressed="true"></button>
+            <button id="white" class="bg" title="White" aria-label="White background" aria-pressed="false"></button>
+            <button id="night" class="bg" title="Dark" aria-label="Dark background" aria-pressed="false"></button>
+          </div>
+        </div>
+      </div>
+      <footer class="row">
+        <span id="caption" role="status"></span>
+        <button id="inspect" class="bare" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 16v-5m0-3v.2"/></svg>Details</button>
+      </footer>
+    </section>
+  </main>
+
+  <dialog id="jobs" aria-labelledby="jobsTitle">
+    <div class="row"><h2 id="jobsTitle">Session jobs</h2><button class="icon" id="closeJobs" aria-label="Close"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+    <p id="jobNote">Only this tab’s job IDs are kept here.</p>
+    <div id="jobList"></div>
+  </dialog>
+</body>
+</html>

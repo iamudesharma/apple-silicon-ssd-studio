@@ -1,0 +1,20 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFBE42" />
+      <stop offset="100%" stop-color="#FB6038" />
+    </linearGradient>
+  </defs>
+  <g id="sun">
+    <circle cx="256" cy="210" r="80" fill="url(#sunGrad)" />
+  </g>
+  <g id="mountains">
+    <polygon points="60,370 200,180 340,370" fill="#137E83" />
+    <polygon points="170,370 330,160 490,370" fill="#153F53" />
+  </g>
+  <g id="water">
+    <line x1="100" y1="400" x2="412" y2="400" stroke="#FB6038" stroke-width="8" stroke-linecap="round" />
+    <line x1="130" y1="430" x2="382" y2="430" stroke="#FB6038" stroke-width="6" stroke-linecap="round" />
+    <line x1="160" y1="460" x2="352" y2="460" stroke="#FB6038" stroke-width="4" stroke-linecap="round" />
+  </g>
+</svg>

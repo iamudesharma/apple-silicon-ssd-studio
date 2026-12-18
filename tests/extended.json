@@ -1,0 +1,20 @@
+[
+  ["Reply with the integer only. What is 17 times 23?", "391"],
+  ["Return only the integer. How many minutes are in 2 hours and 45 minutes?", "165"],
+  ["Reply with the integer only. What is 15 percent of 240?", "36"],
+  ["Reply with the integer only. What is the sum of the positive integers from 1 through 20?", "210"],
+  ["Return only the decimal integer. Convert hexadecimal 0xAF to decimal.", "175"],
+  ["Return only the integer. A train travels 120 km in 90 minutes at constant speed. How many km does it travel in 45 minutes?", "60"],
+  ["Return only the integer printed by this Python program. print(len(set([3, 1, 3, 7, 3, 1])))", "3"],
+  ["Return only the printed text, without quotes or formatting. Python code follows. print('abcdefghijkl'[2:10:3])", "cfi"],
+  ["Return only the integer printed by Python. print(2 ** 3 ** 2)", "512"],
+  ["Return only the integer printed by this Python program. print(sum(i * i for i in range(5) if i % 2 == 0))", "20"],
+  ["Return only the Python exception class name raised by evaluating int('seven').", "ValueError"],
+  ["Return only the integer printed by this Python program. a = [1, 2]; b = a; b.append(3); print(len(a))", "3"],
+  ["Return only the integer logged by JavaScript. console.log([1, 2, 3, 4].reduce((a, b) => a * b, 1))", "24"],
+  ["Return only the boolean printed by JavaScript. console.log(0 === false)", "false"],
+  ["Return only the integer printed by this C++ statement. std::cout << (29 / 6);", "4"],
+  ["What is the HTTP status code for Not Found? Return only the number.", "404"],
+  ["What traversal of a binary search tree with distinct integer keys yields the keys in increasing order? Answer in one word with no hyphen.", "inorder"],
+  ["What integer does this SQL query return? SELECT COUNT(NULL) FROM (SELECT 1 UNION ALL SELECT 2) AS t; Reply with only that integer.", "0"]
+]

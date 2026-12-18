@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+<text id="in" x="70" y="153" text-anchor="middle" font-family="Helvetica" font-size="70" font-weight="bold" fill="#11374D">IN</text>
+<path id="arrow" fill="#E95622" d="M133 105H248V62L319 128L248 194V151H133Z"/>
+<text id="out" x="410" y="153" text-anchor="middle" font-family="Helvetica" font-size="70" font-weight="bold" fill="#11374D">OUT</text>
+</svg>

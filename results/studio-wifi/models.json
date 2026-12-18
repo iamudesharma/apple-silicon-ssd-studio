@@ -1,0 +1,99 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "qwen4-35b-a3b",
+      "object": "model",
+      "created": 0,
+      "owned_by": "local",
+      "context_length": 204800,
+      "max_model_len": 204800,
+      "capabilities": [
+        "chat",
+        "generate",
+        "edit"
+      ],
+      "endpoints": [
+        "/v1/chat/completions",
+        "/v1/chat/completions/count_tokens",
+        "/v1/svg/generations",
+        "/v1/svg/edits"
+      ]
+    },
+    {
+      "id": "inkling-2-mini",
+      "object": "model",
+      "created": 0,
+      "owned_by": "local",
+      "context_length": 16384,
+      "max_model_len": 16384,
+      "capabilities": [
+        "chat"
+      ],
+      "endpoints": [
+        "/v1/chat/completions",
+        "/v1/chat/completions/count_tokens"
+      ]
+    },
+    {
+      "id": "wan2.1-1.3b",
+      "object": "model",
+      "created": 0,
+      "owned_by": "local",
+      "capabilities": [
+        "video"
+      ],
+      "endpoints": [
+        "/v1/videos/generations"
+      ]
+    },
+    {
+      "id": "nexora-vector-4bit",
+      "object": "model",
+      "created": 0,
+      "owned_by": "local",
+      "capabilities": [
+        "generate"
+      ],
+      "endpoints": [
+        "/v1/svg/generations"
+      ]
+    },
+    {
+      "id": "vtracer",
+      "object": "model",
+      "created": 0,
+      "owned_by": "local",
+      "capabilities": [
+        "vectorize"
+      ],
+      "endpoints": [
+        "/v1/svg/vectorize"
+      ]
+    },
+    {
+      "id": "anionex-q8-ssd",
+      "object": "model",
+      "created": 0,
+      "owned_by": "local",
+      "capabilities": [
+        "vectorize"
+      ],
+      "endpoints": [
+        "/v1/svg/vectorize"
+      ]
+    },
+    {
+      "id": "resvg",
+      "object": "model",
+      "created": 0,
+      "owned_by": "local",
+      "capabilities": [
+        "preview"
+      ],
+      "endpoints": [
+        "/v1/svg/preview"
+      ]
+    }
+  ]
+}

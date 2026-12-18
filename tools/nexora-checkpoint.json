@@ -1,0 +1,41 @@
+{
+  "repo": "Open4bits/nexora-vector-v0.1-mlx-4Bit",
+  "revision": "fc6884bd224720025be1ba0b993af5ad86fe003b",
+  "files": [
+    [
+      "README.md",
+      10303,
+      "aa2d55ede88866a54b6e2c625ad7e12fd4151593"
+    ],
+    [
+      "chat_template.jinja",
+      4761,
+      "e079919f9b4d02f48174e13460832412a131ea3d"
+    ],
+    [
+      "config.json",
+      1976,
+      "1a7379b1a3091126b0d5f7fe6574365dcfb5bf45"
+    ],
+    [
+      "model.safetensors",
+      2263021878,
+      "35a8ea78a64e474147556eab58155975fd8592def8a885e5bed3a6278008a617"
+    ],
+    [
+      "model.safetensors.index.json",
+      63964,
+      "4741a210f9920c2949ca73bbb2a7ce9583e7fd83"
+    ],
+    [
+      "tokenizer.json",
+      11422840,
+      "45c4ffda6666cf6d75d0b1f961f25964e2a52a62e78aaecb2f458e9ba9824112"
+    ],
+    [
+      "tokenizer_config.json",
+      409,
+      "ad5d29b7dcf1fbdaac0c4b5e813f07c33fd20c68"
+    ]
+  ]
+}

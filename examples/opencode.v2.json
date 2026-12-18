@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "q4m1": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "name": "Qwen4 on M1 Pro",
+      "env": ["Q4_LOCAL_KEY"],
+      "settings": {"baseURL": "http://127.0.0.1:8080/v1"},
+      "models": {"qwen4-35b-a3b": {"name": "Qwen4 35B A3B"}}
+    }
+  }
+}

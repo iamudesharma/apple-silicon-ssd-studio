@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "q4m1": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen4 on M1 Pro",
+      "options": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "local"
+      },
+      "models": {
+        "qwen4-35b-a3b": {
+          "name": "Qwen4 35B A3B",
+          "tool_call": true,
+          "limit": {
+            "context": 16384,
+            "output": 1024
+          }
+        }
+      }
+    }
+  },
+  "enabled_providers": [
+    "q4m1"
+  ],
+  "model": "q4m1/qwen4-35b-a3b"
+}
