@@ -1,6 +1,7 @@
 """Host-only lifecycle tests. No network, Mach services or checkpoints required."""
 from collections import deque
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import threading
@@ -11,6 +12,20 @@ from unittest.mock import patch, Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import media_guard as guard
 import media_server as server
+
+
+class Installation(unittest.TestCase):
+    def test_media_only_install_prepares_worker_lock(self):
+        # Exercise the actual launcher in an empty checkout without installing wheels.
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        launcher = root / 'studio.sh'
+        launcher.write_bytes((guard.ROOT / 'studio.sh').read_bytes())
+        (root / 'uv').symlink_to('/usr/bin/true')
+        subprocess.run(['/bin/bash', launcher, 'install'], check=True,
+                       env={'PATH': f'{root}:/usr/bin:/bin'})
+        lock = root / guard.BASE.relative_to(guard.ROOT) / 'peer.lock'
+        with lock.open('a'):
+            self.assertTrue(lock.is_file())
 
 
 class Admission(unittest.TestCase):

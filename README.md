@@ -1,256 +1,273 @@
 # Apple Silicon SSD Studio
 
-Run Qwen4 and Inkling 2 Mini, generate short Wan videos, or create editable SVGs on a 16 GB M1 Pro. The project includes native C++ and Metal inference, explicit SSD weight readers, a guarded model switch and a local HTTP server. After setup, inference runs offline.
+Run a coding assistant, turn images into editable SVGs and generate short videos on an Apple Silicon Mac. Studio serves an OpenAI-compatible chat API and a browser workspace for media. Inference stays local after setup. A shared queue keeps one large model active at a time.
 
-**New checkout** — Start with [the native build and Qwen weights](#set-up-a-new-checkout), [chat workers and Inkling setup](docs/switching.md#reproduce-the-offline-checks), then [Studio and optional media models](docs/media.md#install-on-another-checkout). The repository includes source, [third-party notices](docs/third-party/README.md), benchmark summaries and selected synthetic examples. Download model weights separately. Raw benchmark records, logs and build outputs stay local. References to those files in historical reports describe the original test workspace.
+[Quick start](#quick-start) · [Downloads](#model-downloads) · [API](#use-the-api) · [OpenCode and Wi-Fi](#opencode-and-wi-fi) · [Architecture](#architecture) · [Benchmarks](#m1-pro-benchmarks)
 
-**One API for all models.** Run `./run.sh` on the prepared Mac for chat, SVG, tracing and video. It prints the Mac and trusted Wi-Fi addresses and loads the requested model on demand. Get the remote key with `./run.sh key`. The private Wi-Fi listener uses unencrypted HTTP. Use `./run.sh --local` to keep everything on the Mac. See [Wi-Fi setup, API examples and OpenCode](docs/studio-wifi.md).
+| Frame 0 | Frame 16 | Frame 32 |
+|:---:|:---:|:---:|
+| ![Sailboat at frame zero](results/media/motion-prompt/stills/frame-0000.png) | ![Sailboat at frame 16](results/media/motion-prompt/stills/frame-0016.png) | ![Sailboat at frame 32](results/media/motion-prompt/stills/frame-0032.png) |
 
-The unified launcher keeps Qwen4 at 204,800 positions and Inkling at 16,384. For the same endpoints with 16,384 positions each, start `./studio.sh` instead. Keep 24 GiB free after installation for long-context Qwen. See [Studio installation](docs/media.md) and [M1 Pro results](results/media/REPORT.md). The original [Qwen-only fallback](docs/qwen4-api.md) remains available with `./run.sh qwen`.
+**[Download the sailboat MP4](results/media/motion-prompt/video.mp4)** · Wan 2.1, 512 × 320, 33 frames, 16 fps. The [motion study](results/media/MOTION.md) compares three renders and explains why the background drifts.
 
-**v1.0 qualification is still open.** See the [live hardware results](results/hardware-v1-1217/REPORT.md), [earlier qualification](results/qualification/REPORT.md), [reproduction instructions](results/qualification/REPRODUCE.md) and [fallback](results/stability/REPORT.md). For short coding sessions, start with Qwen4 on the [dual launcher](docs/switching.md) with Balanced and BF16. [Incremental OpenCode output](docs/switching.md#incremental-terminal-output) and [persistent prefixes](docs/switching.md#persistent-prefixes) are opt-in.
+## Quick start
 
-For **one OpenCode endpoint with two local models**, run `python3 tools/switch.py` and select
-`q4m1/qwen4-35b-a3b` or `q4m1/inkling-2-mini` using the [dual configuration](examples/opencode.dual.v1.json).
-Both use their own tokenizer, template and draft. The previous server exits before its replacement starts.
-See the [setup and switching instructions](docs/switching.md) and [matched measurements](results/dual/REPORT.md).
+Use a native **arm64** Terminal. The reference machine is a **16 GB M1 Pro** with an internal SSD. The [prebuilt chat worker](docs/alternatives.md#release-verification) targets macOS **26.4** or newer. A fresh install was checked on macOS 27.2.1.
 
-For a [200K Qwen input](results/prefix/REPORT.md), the fresh request took 738.85 seconds to first token. Preserving the prefix cut that to 1.87–2.90 seconds for the next three direct requests. In a separate real OpenCode CLI run, the corresponding follow-ups first printed text after 6.47–15.59 seconds.
+Setup uses Git, curl, Xcode Command Line Tools and [uv](https://docs.astral.sh/uv/). Run `xcode-select --install` once if the tools are missing and let installation finish before continuing.
 
-Inkling finished a 65,536-token input on the stock worker. The [optional smaller prefill build](docs/switching.md#optional-inkling-prefill-build) passed the 131,072-token test at 8.41 GB peak footprint. Mac memory guards stopped both 200K attempts. Use Qwen for 200K.
+### 1. Install Studio
 
-Run Qwen4-35B-A3B text inference on Apple Silicon from the original two [Unsloth UD-IQ2_XXS GGUF files](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ2_XXS). The 23.40 GB checkpoint includes the entire Engram table. A native C++/Objective-C++ engine streams the selected experts, Engram rows and token embeddings into bounded buffers. It plugs into a pinned llama.cpp graph, tokenizer and OpenAI-compatible HTTP server. Python handles setup, launch and tests. The inference process runs natively.
-
-**For daily coding on this 16 GB M1 Pro**, the [qwen4m1 server](#optional-qwen4m1-server) averaged **29.63 and 29.31 generated tokens/s** over two seven-request runs at a 16K context limit. Peak sampled process footprint was 6.35 and 6.73 GB. These runs used short inputs and returned 19/24 exact short answers, the same score as the [9.97 tokens/s serial reference](results/verified/REPORT.md). Long answers differed. A 4K run reached 38.15 tokens/s with memory warnings. See the [measured results and fidelity limits](results/dflash/REPORT.md) before choosing a server.
-
-The [2K–32K source reviews](results/dflash/REPORT.md#source-review-at-2k-through-32k) averaged 18.51 generated tokens/s with the default Metal ceiling and 23.57 with `--ctx 32768 --metal-mib 6912`. The larger setting reported pressure warnings on four of five requests. Both runs reversed two values at 16K, and all reviews reached the 256-token output cap.
-
-Use the native engine when matching the reference matters. The [optimized native DFlash2 verifier](results/verify-opt/REPORT.md) returned the same text on all nine timed comparisons and generated **21.36 tokens/s** on the matched 128-token coding request at 6.21 GB. Three 128-output Balanced requests averaged 21.38 tokens/s. The 512-output request measured 18.88 tokens/s from a fresh process and 20.50 in a warmed process. Seven longer requests pooled 19.43 tokens/s. The [original serial reference](results/verified/REPORT.md) reached 9.97 tokens/s. Both Qwen servers retain all target experts and the original Engram table. Different arithmetic can affect near-ties.
-
-This Mac also has a 16-core Apple Neural Engine. The [Core ML tests](docs/neural-engine.md) measured two real model components and tried overlapping the shared expert with Metal. Single-token decoding showed no advantage that justified changing the server. The optional Core ML probes run separately. The [design notes](docs/design.md) cover the research, cache policy, scheduling and kernels.
-
-## Run the prepared workspace
-
-Run one server at a time from the project root after preparing the binaries, target shards and applicable draft models. For the tested 16K configuration, start the [offline qwen4m1 server](#optional-qwen4m1-server).
+These commands use [Homebrew](https://brew.sh/) to install uv. Skip the first line if uv is already available. Keep more than 16 GiB free on the SSD, even for the small tracing example.
 
 ```sh
-python3 tools/run_peer.py --memory-profile balanced --ctx 16384
+brew install uv
+git clone https://github.com/iamudesharma/apple-silicon-ssd-studio.git
+cd apple-silicon-ssd-studio
+uname -m
+df -h .
+uv python install 3.12
+./studio.sh install
+source .deps/media-env/bin/activate
 ```
 
-For the original serial path, use the native launcher.
+Run the rest of the commands from the repository root. Repeat `source .deps/media-env/bin/activate` in new terminals for the Python utilities. The installer creates a private environment with pinned packages. Model downloads are separate.
+
+### 2. Try a job without downloading weights
 
 ```sh
-python3 tools/run.py --stats
+./studio.sh --local
 ```
 
-The server binds to `127.0.0.1:8080`, runs one sequence, and stops with Control-C. It accepts chat requests without an API key. The launcher limits browser origins to localhost and disables the server UI and built-in agent tools. The client can still ask the model to return function calls. The server does not execute them.
+Open [Studio](http://127.0.0.1:8080/), choose **Image to SVG**, drop in [`results/media/arrow/logo.png`](results/media/arrow/logo.png) and select **Vectorize image** with VTracer. Leave the instruction blank. You should get a right-pointing arrow between **IN** and **OUT**. Download the SVG before stopping the server with **Control-C**. Job files are temporary.
 
-For faster coding experiments, stop the first server and start the optional verifier. Use the original launcher without `--dflash2` when serial reproducibility matters.
+> [!IMPORTANT]
+> Keep `--local` for Mac-only access. Both unified launchers also serve [authenticated HTTP over Wi-Fi](#opencode-and-wi-fi) by default when a private address is available.
 
-```sh
-python3 tools/run.py --dflash2 --memory-profile balanced --stats
-```
+### 3. Add a coding assistant
 
-This enables the measured eight-row scheduling and selective Metal projections. Use
-`--verify-mode classic` with `--dflash2` to restore the previous verifier. See the
-[individual changes and correctness tests](results/verify-opt/REPORT.md#which-changes-helped).
-
-In a second terminal, try a streaming request.
+For Qwen4 chat, plan on **24.36 GB of downloads** plus unpacking space and at least **16 GiB free afterward**. Run the following with Studio stopped.
 
 ```sh
-curl --no-buffer http://127.0.0.1:8080/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"Write a Python binary search."}],"max_tokens":256,"temperature":0,"stream":true}'
-```
-
-Native endpoints also include `GET /health`, `GET /v1/models` and `GET /metrics`. Use `http://127.0.0.1:8080/v1` as the OpenAI-compatible base URL and `qwen4-35b-a3b` as the model. Clients requiring a key can use `local` with the default configuration.
-
-### OpenCode
-
-From the project root, set the config for only that invocation. The example targets the installed OpenCode 1.18.33.
-
-```sh
-OPENCODE_CONFIG="$PWD/examples/opencode.v1.json" opencode -m q4m1/qwen4-35b-a3b
-```
-
-For 16K, start the [optional server](#optional-qwen4m1-server) with `--ctx 16384 --metal-mib 6144` and select the [16K OpenCode config](examples/opencode.16k.v1.json). This command keeps npm offline for the client and its child processes, including any npm commands run by the agent. It leaves project configuration and existing permission rules in effect. For tools needing new packages, prepare them ahead of the offline session.
-
-```sh
-OPENCODE_CONFIG="$PWD/examples/opencode.16k.v1.json" \
-  OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_MODELS_FETCH=1 \
-  OPENCODE_DISABLE_LSP_DOWNLOAD=1 OPENCODE_DISABLE_DEFAULT_PLUGINS=1 \
-  npm_config_offline=true npm_config_audit=false npm_config_fetch_retries=0 \
-  opencode -m q4m1/qwen4-35b-a3b
-```
-
-For the optional 32K session, start the server with `--ctx 32768` and use [opencode.32k.v1.json](examples/opencode.32k.v1.json) in the same command. The 32K window was exercised via API. The OpenCode fixture was tested at 16K.
-
-The [v1 config](examples/opencode.v1.json) sets a 4,096-token window and 1,024 output tokens. Large repositories, tool schemas and long conversations can exceed the window. If increasing `--ctx`, also update the client limit and recheck memory. The [v2 example](examples/opencode.v2.json) uses `Q4_LOCAL_KEY=local` and has not been run here. No global OpenCode configuration was changed.
-
-### Optional qwen4m1 server
-
-This alternative uses the [pinned qwen4m1 release](docs/alternatives.md#release-verification) with Splash-M1, the RadixArk BF16 DFlash2 sidecar and the same two local target shards. BF16 activations, KV format and adaptive verification can change outputs. The prebuilt binary requires a compatible arm64 macOS version and uses an ad hoc signature. Review the linked checks before use. Setup downloads the pinned release and draft when missing. There is no global installation.
-
-```sh
-python3 tools/prepare_peer.py
-python3 tools/run_peer.py --memory-profile balanced
-```
-
-Start with `python3 tools/run_peer.py --memory-profile balanced --ctx 16384` and the [16K OpenCode configuration](examples/opencode.16k.v1.json). [Two runs](results/dflash/REPORT.md#daily-workload-at-16k) reached 27.40–27.69 output tokens/s including prompt time. A [larger cache](results/dflash/REPORT.md#cache-and-repeatability) at `--ctx 4096 --metal-mib 7168` generated more tokens/s and triggered memory pressure warnings. Leave the extra memory available for macOS and the editor during interactive work. The server uses adaptive verification. For fixed verification blocks use `--verify-rows all`. Neither setting guarantees serial-identical text.
-
-The alternate launcher uses the same port and model alias, an isolated temporary home and a default 6,144 MiB Metal ceiling for Qwen or 8,192 MiB for Inkling. Its memory guard counts the launcher, frontend and engine. It requests idle release under pressure and stops the server on a measured budget violation, sustained swap-outs or less than 512 MiB of host headroom. The limits are sampled and cannot prevent transient peaks. The upstream engine adjusts the expert cache within the Metal budget. `--metal-mib` overrides that budget and reserves at least 1,024 MiB of the process limit for other allocations. Use `Q4_METAL_MIB` or the TOML `metal_mib` entry to set the same ceiling. The native expert-cache options do not apply here.
-
-Use `python3 tools/prepare_peer.py --check-only` to verify the pinned package and draft offline. The launcher uses 256 staging places to avoid a failure in an earlier compact configuration. The [trial history](results/dflash/TRIALS.md) explains why the faster compact runs were superseded.
-
-## Set up a new checkout
-
-Use a native arm64 macOS terminal with a recent Xcode Command Line Tools SDK supporting Metal math modes, CMake 3.24+, Python 3.12+ and curl. The build uses the system Metal compiler at runtime. No Python packages, MLX, CUDA, Homebrew server or cloud inference service are required.
-
-```sh
-tools/build.sh
 python3 tools/download.py
+python3 tools/prepare_peer.py --model qwen4 --verify-target
+./studio.sh --local
 ```
 
-The optional DFlash2 path needs one additional [Q8_0 attention-mixer draft](https://huggingface.co/dymoo/Qwen4-35B-A3B-DFlash2/tree/708b723b9230719d50621876677a5f0c99dd85eb/gguf) in the same directory. It is already present on the tested Mac. Run `python3 tools/download.py --draft-only` on a new installation. The launcher verifies its SHA-256 before each speculative start. Both modes run entirely offline after setup.
+In a second terminal, try the [streaming chat request](#use-the-api). The first chat request verifies and starts the worker. Repeated requests to the same model keep it warm. For daily coding, start with the default 16,384-token window and Balanced memory profile.
 
-The build verifies the [llama.cpp b13098 archive](https://github.com/ggml-org/llama.cpp/tree/b13098), reapplies the integration from pristine sources in `.deps` and builds in `build/`. Edit [tools/prepare.py](tools/prepare.py), [src](src) and [kernels](kernels) to change the integration. Run `tools/build.sh` again after changing Metal source. The pinned dependency's [license](docs/llama.cpp.LICENSE) is included.
+## Model downloads
 
-The downloader verifies both SHA-256 digests, resumes recorded ranges, and keeps a 16 GiB disk reserve. Allow at least 23,396,782,368 bytes for the pair plus that reserve and build space. No additional copy or repacked expert file is needed. Running the downloader again verifies existing files. Use `python3 tools/download.py /path/to/models` and `--model /path/to/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf` to select another directory. Keep both shards together.
+Choose just the features you need. Sizes are decimal GB, rounded, before installer caches, environments and build outputs. Keep **16 GiB free after installation** for the disk guard, or **24 GiB** for long-context Qwen with its 8 GiB disk quota. Check both the repo and Downloads volumes if they differ.
 
-## Memory and performance controls
+| Feature | Weights and runtime | Download |
+|---|---|---:|
+| Chat runtime, shared by both models | [qwen4m1 2.0.0 and Splash-M1 1.8.0-m1](docs/alternatives.md#release-verification) in `.deps/research/prebuilt` | 0.18 GB |
+| Qwen4 chat | [Unsloth UD-IQ2_XXS pair](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ2_XXS) in `models/` and [RadixArk DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8) | 23.40 + 0.79 GB |
+| Inkling 2 Mini chat | [Unsloth UD-IQ2_XXS](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/8078d149286eec7193795413b9e0643da6d11fa1) and [incoai DFlash2](https://huggingface.co/incoai/Inkling-2-Mini-DFlash2/tree/4f9088ea66c21f2b99ed657d1941c306b03e84d2) | 8.49 + 0.99 GB |
+| Qwen4 SVG generation and AI edits | Same Qwen4 pair plus a [native GGUF draft](https://huggingface.co/dymoo/Qwen4-35B-A3B-DFlash2/tree/708b723b9230719d50621876677a5f0c99dd85eb/gguf) | 0.43 GB extra |
+| Wan 2.1 video | [1.3B MLX 8-bit LowMem](tools/wan-checkpoint.json) in `models/wan-2.1-lowmem` | 7.88 GB |
+| Tracing and preview | VTracer and resvg are included in Studio | No weights |
+| Optional SVG models | [Anionex Q8](tools/anionex-checkpoint.json) for images or [Nexora 4-bit](tools/nexora-checkpoint.json) for text | 3.57 or 2.27 GB |
 
-Choose a profile with `--memory-profile`, `Q4_MEMORY_PROFILE`, or a [TOML file](examples/profiles.toml) selected by `--config` or `Q4_CONFIG`. Process and cache limits also accept `Q4_MEMORY_MIB` and `Q4_CACHE_MIB`. Command-line values have priority, followed by the environment, file and built-in defaults. The limits below round decimal GB down to whole MiB. They include the expert pool. macOS headroom can keep the actual pool well below these ceilings.
+### Inkling 2 Mini
 
-| Profile | Process MiB | Expert ceiling MiB | Use |
-| --- | ---: | ---: | --- |
-| `low` | 7629 | 4096 | Up to 8 GB. Use --memory-mib 6656 to reproduce the earlier cap |
-| `balanced` | 9536 | 6976 | Default up to 10 GB |
-| `performance` | 11444 | 8884 | Up to 12 GB with ample headroom |
-| `maximum` | 12397 | 9837 | Up to 13 GB when needed |
-| `automatic` | varies | varies | Choose at startup from free and reclaimable memory, preserving 1 GiB for macOS when possible |
+The unified server looks for a single complete GGUF in `~/Downloads`. If you already have that file, skip curl. The manual curl download has **no disk guard**. Check free space before starting. The preparation script installs the shared runtime and Inkling draft, then verifies the target layout and SHA-256.
 
-The engine checks memory throughout inference and when idle. Under pressure it drops unpinned cached weights, retaining all routes on SSD. The [design](docs/design.md) covers the guardrails, counters and failure cases.
+```sh
+mkdir -p "$HOME/Downloads"
+df -h "$HOME/Downloads"
+file=Inkling-2-Mini-UD-IQ2_XXS.gguf
+rev=8078d149286eec7193795413b9e0643da6d11fa1
+if [ ! -e "$HOME/Downloads/$file" ]; then
+  curl -fL --retry 3 -C - -o "$HOME/Downloads/$file.partial" \
+    "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/$rev/$file" &&
+    mv -n "$HOME/Downloads/$file.partial" "$HOME/Downloads/$file"
+fi
+python3 tools/prepare_peer.py --model inkling --verify-target
+```
 
-| Launcher option | Default | Effect |
-| --- | ---: | --- |
-| `--memory-mib` | 9536 | Total process target for Balanced. The planner reserves space for dense weights, context and runtime before setting the expert limit. |
-| `--cache-mib` | 6976 | Upper bound for packed expert slots, included in the total. The active limit changes with available memory. |
-| `--reasoning` | off | Use `on` or `auto` to enable the chat template's thinking mode. Benchmarks use `off`. |
-| `--ctx` | 4096 | Context tokens, up to 32,768 in this launcher. Allow space for the reply and any tool schema. |
-| `--batch` | 32 | Prompt microbatch, from 1 to 128. |
-| `--readers` | 6 | Parallel SSD workers, from 1 to 16. |
-| `--prefetch` | 8 | Next-route slots to consider, from 0 to 8. Zero disables speculation. All eight selected experts are computed at every evaluated FFN with every setting. |
-| `--backend` | metal | Use `cpu` for the slower reference path. |
-| `--port` | 8080 | Loopback HTTP port. |
-| `--stats` | off | Write cumulative JSON counters prefixed with `q4_stats` to stderr. |
-| `--profile` | off | Log one `q4_profile` timing record per synchronized graph evaluation. |
-| `--handoff` | on | Encode eligible single-row routed operations in the following Metal encoder. |
-| `--quad-mixer` | on | Use four sets of lanes for the narrow Q4_K mixer in Metal decode. |
-| `--split-reads` | on | Issue three disjoint ranges of each demand miss independently. |
-| `--pipeline` | on | Overlap Metal prompt work and prefetch using up to four rows. |
-| `--pair` | on | With Metal handoff, continue into a second graph when all eight selected experts are ready. |
-| `--triple` | off | With pairing, allow a third graph after two consecutive complete cache hits. |
-| `--fuse-dense` | on | Fuse eligible single-token Metal mixer, residual, gate and recurrent operations. |
-| `--compact` | on | Charge each resident expert at its page-rounded packed size. |
-| `--project` | on | Decode signed IQ weights and project adjacent expert rows together on Metal. |
-| `--tile-dense` | on | Process four output rows together on selected dense single-token projections. |
-| `--fuse-shared` | on | With `--fuse-dense`, run the shared expert's two Q8 projections and SwiGLU in one dispatch. |
-| `--fuse-norm` | on | With `--fuse-dense`, combine convolution with query/key normalization and combine output normalization with the recurrent gate. |
-| `--fuse-down` | on | With `--fuse-dense`, combine the shared Q8 down projection, scalar gate, routed sum and four residual updates. |
-| `--overlap` | on | Encode eligible single-row Metal work during outstanding reads and check every read before submitting the command buffer. |
-| `--log-routes` | off | Log layer numbers and ordered expert IDs for separate route comparisons. Logging affects timing. |
-| `--dflash2` | off | Propose with the Q8 draft and verify with the original target. Requires Metal. |
-| `--draft-width` | 5 | Maximum simultaneous proposals. One more row is needed for the anchor. The tested matrix-vector verification path covers widths up to seven. |
-| `--verify-mv` | on | Use the target's ordinary matrix-vector reductions for eligible narrow verification batches. |
-| `--verify-mode` | optimized | With DFlash2, select the tested Metal kernels and scheduling. Use `classic` for the original verifier. |
-| `--queue-depth` | 8 optimized, 4 classic | Maximum prompt or verification rows queued per layer. |
-| `--route-plan` | optimized only | Pin hits and enqueue known reads across a narrow batch before waiting. |
-| `--verify-dense` | 124 optimized, 0 classic | Pair Q6 and Q8 columns and Q4 mixer columns. Tile four output rows for Q5 vocabulary and Q4 QKV projections. |
-| `--batch-project` | off | Experimental expert batching with `on`, `verify` or `handoff`. Leave off for the measured profile. |
-| `--share-scratch` | on | Let sequential draft and target Metal graphs reuse temporary storage. |
-| `--adaptive-draft` | off | Sample four serial steps, shrink the proposal window if it costs more per committed token, then stop proposing for the request if it remains slow. |
-| `--draft-min-prob` | 0 | Stop proposing at a low-confidence candidate. |
-| `--group-experts` | off | Experimental reuse of packed expert projections. Slower on this Mac. Use `--verify-groups` for a bitwise check. |
-| `--dump-splits` | off | With `--profile`, print the first decode graph's split layout to stderr. |
+Inkling works independently of Qwen4. Use `inkling-2-mini` in the chat example. The default BF16 KV cache allows 16,384 positions. See [tested context settings](docs/switching.md) before changing KV precision.
 
-The options from `--handoff` through `--overlap` accept negative forms such as `--no-pair`. Use `--no-overlap --no-fuse-norm --no-fuse-down` to reproduce the [previous Metal path](results/verified/REPORT.md). On the direct Metal path `moe_compute_s` measures host preparation. Use `--profile` for GPU durations.
+### Qwen4 SVG and the native engine
 
-For a smaller footprint, try `python3 tools/run.py --memory-mib 6144 --cache-mib 2048`. The memory limit is sampled in user space. macOS controls compression and swap. This engine needs neither a full model mapping nor a swap-backed model cache. It leaves OS settings unchanged. Insufficient headroom, short reads, and failed Metal work cause an error or stop the inference worker. Inference never falls back to a partial route. Use the launcher so the required loader flags and environment are applied together. The upstream loader may log skipped or unused expert and embedding tensors because the SSD engine owns those reads. Layer 40 is the unused draft network.
+Studio uses the project's C++/Objective-C++ and Metal build for Qwen SVG generation and complex edits. The chat setup above uses a separate prebuilt worker. If you already downloaded the Qwen pair, skip the second line.
+
+```sh
+brew install cmake
+python3 tools/download.py
+python3 tools/download.py --draft-only
+tools/build.sh
+```
+
+The build needs CMake 3.24+ and a recent Xcode SDK. It fetches and verifies pinned llama.cpp sources. See the [native reference](docs/native-reference.md) for serial inference, DFlash2, memory tuning and the standalone server.
+
+### Video and optional vector models
+
+```sh
+./studio.sh install-video
+python3 tools/media_download.py --verify
+```
+
+This installs pinned Shuttrr sources and Wan weights. Start with **Text to video** at 320 × 192 and nine frames. To match the sample above, click **Load sailboat preset**, choose **Balanced**, then **Generate video**.
+
+For named groups on reference art, follow the [Anionex installation](results/media/arrow/README.md#reproduction) and explicitly select **Anionex Q8 · SSD** with **Performance**. VTracer remains the default. The optional `./studio.sh install-nexora` enables an experimental text-to-SVG model. Its [benchmark](results/media/REPORT.md#svg-results) ended without a completed drawing.
+
+## Use the API
+
+Start **one** launcher, then issue requests from a second terminal. Each context includes space for the reply.
+
+| Command | Chat windows | Services |
+|---|---|---|
+| `./studio.sh --local` | 16,384 each | Chat, Studio UI and media jobs |
+| `./run.sh --local` | Qwen4 204,800 · Inkling 16,384 | Same services with long-context Qwen |
+| `./run.sh qwen` | Qwen4 204,800 | [Qwen-only chat fallback](docs/qwen4-api.md), independent of Studio packages |
+
+### Stream a chat completion
+
+```sh
+api=http://127.0.0.1:8080/v1
+curl -fsS "$api/models"
+curl -fsSN "$api/chat/completions" -H 'Content-Type: application/json' \
+  -d '{"model":"qwen4-35b-a3b","stream":true,"temperature":0,"max_tokens":256,
+       "messages":[{"role":"user","content":"Write a Python binary search with two tests."}]}'
+```
+
+`GET /v1/models` lists capabilities and endpoints. A listing alone does not verify installed weights. The chat response streams server-sent events ending in `data: [DONE]`. Disconnect to cancel. Include message history on every turn. Clients can send tool definitions and tool results, and count inputs at `POST /v1/chat/completions/count_tokens`. The client decides which tools to execute.
+
+### Submit a media job
+
+These are Studio extensions. Use the same `api` variable as above and choose a request for an installed backend. Each successful submission returns HTTP 202 with an `id`. The first example needs only the base Studio install.
+
+```sh
+image=$(base64 -i results/media/arrow/logo.png)
+curl -fsS "$api/svg/vectorize" -H 'Content-Type: application/json' \
+  -d "{\"model\":\"vtracer\",\"image\":\"data:image/png;base64,$image\"}"
+
+curl -fsS "$api/svg/generations" -H 'Content-Type: application/json' \
+  -d '{"model":"qwen4-35b-a3b","prompt":"A gold sun over teal mountains. Name the layers.",
+       "width":512,"height":512,"transparent":true,"profile":"low"}'
+
+curl -fsS "$api/videos/generations" -H 'Content-Type: application/json' \
+  -d '{"model":"wan2.1-1.3b","prompt":"An orange sailboat races across a turquoise lake.",
+       "width":320,"height":192,"frames":9,"fps":8,"steps":12,"seed":42,"profile":"balanced"}'
+```
+
+Replace `PASTE_JOB_ID` with the returned ID. Repeat the status request until `status` is `completed`, `failed` or `cancelled`. After completion, choose a format listed in `files`. Set `format=mp4` for video.
+
+```sh
+id=PASTE_JOB_ID
+curl -fsS "$api/jobs/$id"
+format=svg
+curl -fsS "$api/jobs/$id/result?format=$format" -o "$id.$format"
+```
+
+Cancel queued or active work with `curl -fsS -X POST "$api/jobs/$id/cancel"`. The [media API guide](docs/media.md#api-examples) includes image uploads to `/v1/svg/vectorize`, source edits at `/v1/svg/edits`, static previews at `/v1/svg/preview` and PNG or frame downloads.
+
+## OpenCode and Wi-Fi
+
+For an OpenAI-compatible client on this Mac use `http://127.0.0.1:8080/v1`, **Chat Completions** and `local` if a key is required. For OpenCode 1.x, run this from the clone while `./studio.sh --local` is running.
+
+```sh
+export OPENCODE_CONFIG="$PWD/examples/opencode.dual.v1.json"
+opencode --model q4m1/qwen4-35b-a3b
+```
+
+Switch to `q4m1/inkling-2-mini` in OpenCode after installing Inkling. With `./run.sh` select [opencode.long.v1.json](examples/opencode.long.v1.json) instead. See [incremental terminal output](docs/switching.md#incremental-terminal-output) for client-side streaming behavior.
+
+**Trusted Wi-Fi only.** Dropping `--local` from either unified launcher enables a second listener when a private Wi-Fi address is available. Pass `--wifi` to require it. Use the printed address and port from the same subnet. HTTP traffic, including keys, is unencrypted.
+
+- On the Mac, run `./run.sh key | pbcopy` after startup.
+- For a remote API client use the printed `/v1` URL and the key as a bearer token, including on job downloads.
+- For a browser use the root URL, username `studio` and the key as password. See [remote curl and OpenCode setup](docs/studio-wifi.md).
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["OpenCode or chat client"] --> B["Local HTTP server"]
+    C["Studio UI or media client"] --> B
+    B --> D["Bounded queue and model switch"]
+    D --> E["Chat worker · Qwen4 or Inkling"]
+    D --> F["One media job"]
+    F --> G["Native Qwen4 · SVG"]
+    F --> H["MLX · Wan or optional SVG models"]
+    F --> I["VTracer and resvg · CPU"]
+```
+
+The [switch](tools/switch.py) retires the previous worker before loading another model. A chat worker can reuse matching prefixes. Media jobs release their workers after each request. [Persistent prefixes](docs/switching.md#persistent-prefixes) are opt-in.
+
+Select a chat profile with `./studio.sh --local --memory-profile balanced`. Profiles include `low` (8 GB), `balanced` (10 GB), `performance` (12 GB), `maximum` (13 GB) and `automatic`. Each media request selects its own `low` (5 GB), `balanced` (6 GB), `performance` (8 GB) or `automatic` limit.
+
+```mermaid
+flowchart LR
+    A["Indexed weights on SSD"] --> B["Read selected rows or blocks"]
+    B --> C["Bounded buffers"]
+    C --> D["Metal computation"]
+    D --> E["Release or reuse buffers"]
+    E --> C
+    B -.-> F["Prefetch next block"]
+    F -.-> C
+```
+
+The [native engine](docs/design.md) reads routed experts and Engram rows while retaining the model's full routing choices. The [media reader](tools/media_stream.py) uses explicit positional reads for indexed safetensors. [Wan](tools/media_wan.py) separates prompt encoding, repeated diffusion steps and VAE decoding. The [media supervisor](tools/media_guard.py) monitors process memory, system pressure, compression, swap-outs and free disk space.
+
+## M1 Pro benchmarks
+
+These are recorded results from a 16 GB M1 Pro. Sampled physical footprint overlaps RSS and Metal or MLX allocations. Adding those counters would double-count memory.
+
+### Coding and chat
+
+The [hardware qualification](results/hardware-v1-1217/REPORT.md) used nine strict tasks over ten requests per worker. Rates pool fresh prompt tokens and generated tokens separately. Generation excludes the first emitted batch. The chat workers used Balanced, BF16 KV and 16K windows. The native runs used an 8K window and a smaller 4,096 MiB process limit.
+
+| Worker | Prefill tokens/s | Generated tokens/s | Peak physical | Strict tasks |
+|---|---:|---:|---:|---:|
+| Qwen4 chat | 90.35 | 28.38 | 6.38 GB | 6/9 |
+| Inkling 2 Mini chat | 52.35 | 18.48 | 7.09 GB | 7/9 |
+| Native Qwen4 DFlash2 | 36.97 | 10.98 | 3.47 GB | 6/9 |
+| Native Qwen4 serial | 33.15 | 8.14 | 2.94 GB | 6/9 |
+
+On a [separate 54-input, 128-output native benchmark](results/verify-opt/REPORT.md), DFlash2 reached **21.36 generated tokens/s at 6.21 GB**. The [Qwen prefix test](results/prefix/REPORT.md) measured 738.85 s to the first server token on 200K fresh input and 1.87–2.90 s for same-worker follow-ups. Client display latency can be higher.
+
+**Qualification remains open.** A 20-switch run passed after an earlier swap-out stop. Later long-context trials hit compression guards. Neither chat worker completed a two-hour endurance run. Keep the guards enabled and review generated code before execution.
+
+### Generated media
+
+| [Qwen4 SVG](results/media/sun-qwen-quiet/art.svg) | [Qwen4 edit](results/media/api/gulls.svg) | [VTracer logo](results/media/arrow/vtracer-rerun/art.svg) | [Anionex logo](results/media/arrow/ssd-final/art.svg) |
+|:---:|:---:|:---:|:---:|
+| ![Sun and mountains](results/media/sun-qwen-quiet/art.png) | ![Birds added](results/media/api/gulls.png) | ![Traced arrow](results/media/arrow/vtracer-rerun/art.png) | ![Grouped arrow](results/media/arrow/ssd-final/art.png) |
+
+| Workload | Time | Peak physical | Profile |
+|---|---:|---:|---|
+| [Qwen4 sun icon](results/media/REPORT.md#svg-results) | 42.02 s | 3.54 GB | Low |
+| [Wan 320 × 192, 9 frames, 12 steps](results/media/wan-shore/video.mp4) | 39.80 s | 2.63 GB | Low |
+| [Wan 512 × 320, 33 frames, 20 steps](results/media/MOTION.md) | 416.26 s | 2.75 GB | Balanced |
+| [VTracer, transparent logo](results/media/arrow/STREAMING.md) | 0.327 s | 63.18 MB | Performance |
+| [Anionex Q8 SSD, same logo](results/media/arrow/STREAMING.md) | 60.182 s | 2.212 GB | Performance |
+
+The first three rows use worker time and sampled process-tree footprint. The logo rows include Studio end to end. Both tracers outlined the lettering. Anionex separated **IN**, the arrow and **OUT** into three named groups. All five runs recorded zero new system swap-outs.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Port 8080 is busy | Save outputs and stop the previous launcher, or append `--port 8090` and update the client. |
+| A listed model fails to load | Check its install steps and disk space. Rerun the download command to resume the Qwen pair or Wan. Run `python3 tools/prepare_peer.py --model qwen4 --check-only --verify-target` for offline chat verification. Substitute `inkling` for the second model. |
+| HTTP 503 or stopped job | Read the error and terminal. Close memory-heavy apps. Launch needs normal pressure and 6,656 MiB reclaimable for 16K Qwen, 7,424 MiB for 16K Inkling or 8,960 MiB for long Qwen. |
+| HTTP 429 | Eight requests including the active one already occupy the queue. Wait for work to finish. |
+| Remote 401 or 403 | Recheck the key, printed host and subnet. Restart the server after changing networks. |
 
 ## Reproduce measurements
 
-On a fresh checkout, collect your own baseline in an empty output directory with `tools/rebench.sh results/verified` before running comparisons that expect the original JSON files. The published Markdown reports describe the original measurements. Keep your own raw data private.
-
-Run one test at a time with the interactive server stopped. The API tests launch their own local process and stop it on exit. Use a fresh output name to retain earlier captures.
-
-Run the original five-workload suite at the original limits, compare it with the previous captures and collect two long profiles. Use a fresh destination for each suite.
+Stop other launchers and use a quiet Mac. Run these checks in the activated environment. The last command requires the native build.
 
 ```sh
-tools/rebench.sh results/retest
-python3 tools/compare.py results/verified results/retest >results/retest/comparison.json
-python3 tools/bench.py --memory-profile low --no-overlap --no-fuse-norm --no-fuse-down --profile --speed-only --tokens 128 --repeat 1 --out results/retest/control.json
-python3 tools/bench.py --memory-profile low --profile --speed-only --tokens 128 --repeat 1 --out results/retest/trace.json
-python3 tools/profile_report.py results/retest/control.json results/retest/trace.json
-python3 tools/trace_compare.py results/verified/longer.json results/retest/control.json results/retest/trace.json >results/retest/trace-comparison.json
-```
-
-Run a matched DFlash2 suite, test rollback with the real feature taps, and exercise the local client. The extended context test is a separate, long-running workload.
-
-```sh
-tools/rebench.sh results/spec-retest --dflash2
-python3 tools/draft_report.py results/verified results/spec-retest/{default,longer,extended,cpu-6144,demand-6144}.json
-Q4_VERIFY_MV=1 build/bin/q4-rollback models/*00001-of-00002.gguf 5 models/*DFlash2*.gguf
-build/bin/q4-draft-rollback models/*00001-of-00002.gguf models/*DFlash2*.gguf
-python3 tools/profile_sweep.py --out results/new-profiles
-python3 tools/profile_sweep.py --accuracy --out results/new-profiles
-python3 tools/context_bench.py --dflash2 --practical --out results/workflows.json
-python3 tools/context_bench.py --dflash2 --watch-host --workloads --out results/generation.json
-python3 tools/peer_bench.py --suite --ctx 16384 --out results/peer-suite.json
-python3 tools/workload_report.py --pooled results/peer-suite.json
-python3 tools/peer_profiles.py --ctx 16384 --out results/peer-profiles
-python3 tools/peer_bench.py --practical --ctx 16384 --out results/peer-api.json
-python3 tools/peer_bench.py --suite --ctx 4096 --metal-mib 6144 --out results/peer-4k.json
-python3 tools/peer_bench.py --suite --ctx 4096 --metal-mib 7168 --out results/peer-4k-large.json
-python3 tools/workload_report.py results/generation.json results/peer-suite.json
-python3 tools/check_opencode.py --dflash2 --debug-fixture --out results/opencode-code.json
-python3 tools/check_opencode.py --peer --ctx 16384 --metal-mib 6144 --debug-fixture --out results/opencode-peer.json
-python3 tools/peer_bench.py --ctx 32768 --context-lengths 2048 4096 8192 16384 32768 --out results/contexts-peer.json
-python3 tools/context_bench.py --dflash2 --watch-host --batch 128 --ctx 32768 --context-lengths 2048 4096 8192 16384 32768 --tokens 16 --allow-shorter --out results/contexts.json
-python3 tools/context_report.py results/contexts.json results/contexts-peer.json
-python3 tools/peer_bench.py --ctx 32768 --source-lengths 2048 4096 8192 16384 32768 --out results/source-review.json
-python3 tools/peer_bench.py --ctx 32768 --metal-mib 6912 --source-lengths 2048 4096 8192 16384 32768 --out results/source-review-large.json
-python3 tools/source_compare.py results/source-review.json results/source-review-large.json
-```
-
-Individual checks can also be run separately.
-
-```sh
+python3 -B -m unittest discover -s tests -p 'test_*.py'
+python3 -B tools/media_bench.py vectorize --input results/media/arrow/logo.png \
+  --profile performance --out "results/local-logo-$(date +%Y%m%d-%H%M%S)"
 ctest --test-dir build --output-on-failure
-Q4_TEST_OVERLAP=1 build/bin/q4-parity models/*00001-of-00002.gguf
-Q4_TEST_OVERLAP=1 Q4_TEST_CACHE=3584 Q4_PROFILE=1 build/bin/q4-parity models/*00001-of-00002.gguf
-Q4_TEST_TRIPLE=1 Q4_TEST_WARM=1 Q4_TEST_OVERLAP=1 Q4_TEST_CACHE=2560 Q4_PROFILE=1 build/bin/q4-parity models/*00001-of-00002.gguf
-Q4_PROJECT=1 Q4_READERS=6 build/bin/q4-replay models/*00001-of-00002.gguf
-build/bin/q4-ab models/*00001-of-00002.gguf
-build/bin/q4-ab models/*00001-of-00002.gguf --project
-build/bin/q4-dense models/*00001-of-00002.gguf
-build/bin/q4-dense models/*00001-of-00002.gguf --rows
-build/bin/q4-dense models/*00001-of-00002.gguf --shared
-build/bin/q4-dense models/*00001-of-00002.gguf --finish
-build/bin/q4-norm
-python3 tools/bench.py --out results/retest.json
-python3 tools/bench.py --speed-only --tokens 128 --repeat 1 --out results/retest-long.json
-python3 tools/bench.py --speed-only --prefetch 0 --out results/retest-control.json
-python3 tools/bench.py --extended --memory-mib 6144 --out results/retest-accuracy.json
-python3 tools/check_opencode.py --out results/retest-opencode.json
 ```
 
-For a separate cache simulation, record every ordered route. Use a fresh filename for the second run to keep the two captures distinct.
+The example measures a private VTracer worker. Use the [Studio logo procedure](results/media/arrow/STREAMING.md#reproduction) for the end-to-end comparison. See [chat and switching tests](results/hardware-v1-1217/REPRODUCE.md), [native suite commands](docs/native-reference.md#reproduce-measurements) and [Studio regression checks](docs/media.md#repeat-validation). Historical reports reference some local raw logs and captures omitted from Git.
 
-```sh
-python3 tools/bench.py --memory-profile low --no-overlap --no-fuse-norm --no-fuse-down --profile --log-routes --speed-only --tokens 128 --repeat 1 --out results/ids-before.json
-python3 tools/bench.py --memory-profile low --profile --log-routes --speed-only --tokens 128 --repeat 1 --out results/ids-after.json
-python3 tools/trace_compare.py results/verified/longer.json results/ids-before.json results/ids-after.json
-python3 tools/route_sim.py results/ids-after.log
-```
-
-The OpenCode check needs the 1.x CLI. It uses a temporary home directory and one enabled provider. By default it denies tools. `--attach-fixture` sends two generated Python files and checks the diagnosis. `--debug-fixture` allows reading those two files with the OpenCode read tool. It checks a real response through the model. Text generation and function-call formatting are covered. Vision, speculative decoding with MTP, concurrent sessions and sustained long-context coding-agent performance are outside these tests.
+Review the [third-party notices](docs/third-party/README.md) and upstream model terms for the components you install.

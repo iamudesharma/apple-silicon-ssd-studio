@@ -12,7 +12,8 @@ rev=22a8b6c0a2577c2caa465790b948eb7c74da76d6
 case "${1:-serve}" in
   key) exec "$root/run.sh" "$@" ;;
   install)
-    mkdir -p "$root/.deps"
+    # Media workers share the chat lock even before any chat weights are installed.
+    mkdir -p "$root/.deps/research"
     if [ ! -x "$py" ]; then
       uv venv --python python3.12 "$envdir"
     fi
